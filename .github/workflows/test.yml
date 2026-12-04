@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   scenario:
     name: shellcheck and scenario tests (Ubuntu 26.04 container)
@@ -16,7 +19,7 @@ jobs:
         with:
           egress-policy: audit
           ebpf: auto
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install shellcheck
         run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck
       - name: Run the test suite
