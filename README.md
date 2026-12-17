@@ -4,21 +4,22 @@
 
 Legion hardens Ubuntu 26.04 laptops and desktops and reports on them. Each check maps to SOC 2, HIPAA, NIST 800-53 (FedRAMP) and NIST 800-171 (CMMC Level 2) controls. Every run writes a report and an evidence bundle with checksums for auditors.
 ## Development Stage:
-- Testing
+- **Testing**
 
-CIS and DISA STIG have not published benchmarks for Ubuntu 26.04 yet. Until they do, Legion uses the CIS Ubuntu 24.04 rules that apply to 26.04. When the official benchmark comes out, Legion runs it automatically.
+CIS and DISA STIG have not published benchmarks for Ubuntu 26.04 yet. Until they do, Legion uses the CIS Ubuntu 24.04 rules that apply to 26.04. When the official benchmark comes out, Legion runs it automatically, until
+this this will be a script to implement these guardrails for the OS. 
 
 ## What it covers
 
 - Ubuntu Pro: security updates for every package (ESM) and Livepatch. Optional. Needs your free token from https://ubuntu.com/pro/dashboard
 - Updates: installs all pending updates and turns on daily automatic security updates
-- Firewall: blocks incoming connections, allows outgoing
+- Firewall: blocks incoming connections, allows outgoing, nothing fancy. 
 - Account lockout: 5 failed logins lock an account for 30 minutes, then it unlocks by itself
 - Login banner, and a screen lock after 10 minutes that users cannot turn off. The login screen asks for the user name instead of listing users
 - Passwords: 12+ characters and 3 character types, the last 24 cannot be reused, and they expire every 90 days. An account is disabled 45 days after its password expires
 - Sessions: idle console and SSH sessions end after 15 minutes, new files are private to their owner (umask 027), sudo asks for the password again after 15 minutes, and only root can use su
 - Audit logging: the CIS set of audit rules. Changes to accounts, sudo and settings, logins, refused file access, permission changes, deletions, mounts, kernel modules and every use of a privileged program, plus every command people run and changes to the files attackers use to start code at login. You get an alert when the audit log disk runs low
-- Threat detection: every 15 minutes the new audit events are checked against the Sigma rules for Linux audit logs (SigmaHQ, run with Zircolite). Each alert names the user, the program and the command, and the program or file involved is scanned with YARA right away. Alerts go to the system log (and so to your log server) and to `/var/log/legion/sigma-alerts.log`
+- Threat detection: every 15 minutes the new audit events are checked against the Sigma rules for Linux audit logs (SigmaHQ, run with Zircolite). THANK YOU TheQueenOfElf! Each alert names the user, the program and the command, and the program or file involved is scanned with YARA right away. Alerts go to the system log (and so to your log server) and to `/var/log/legion/sigma-alerts.log`
 - Log retention: keeps system logs for 1 year
 - Log forwarding (optional): sends a copy of system and audit logs to your log server over syslog, with TLS if you want it. Logs wait on disk while the server is unreachable
 - Audit lock (optional): the audit rules cannot be changed or turned off, even by root, until the next restart
