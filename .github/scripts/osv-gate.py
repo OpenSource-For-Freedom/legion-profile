@@ -237,7 +237,7 @@ def check_scanner_results(path):
     if malicious:
         print("::error::Known malicious package found by OSV-Scanner. Build stopped.")
         print("\n".join(malicious))
-        print("Remove the package, rotate any secrets on machines that installed it.")
+        print("Remove the package. Treat any machine that installed it as compromised.")
         return 1
     print("No known malicious packages.")
     return 0
@@ -284,7 +284,7 @@ def main(argv):
     if malicious:
         print("::error::Known malicious package in lockfile. Build stopped.")
         print("\n".join(malicious))
-        print("Remove the package, rotate any secrets on machines that installed it.")
+        print("Remove the package. Treat any machine that installed it as compromised.")
         return 1
 
     print("No known malicious packages.")

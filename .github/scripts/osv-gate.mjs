@@ -158,7 +158,7 @@ async function main(argv) {
   if (malicious.length) {
     console.log("::error::Known malicious package in lockfile. Build stopped.");
     console.log(malicious.join("\n"));
-    console.log("Remove the package, rotate any secrets on machines that installed it.");
+    console.log("Remove the package. Treat any machine that installed it as compromised.");
     return 1;
   }
   console.log("No known malicious packages.");
