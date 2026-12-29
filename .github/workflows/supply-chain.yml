@@ -1,0 +1,79 @@
+# Supply chain checks: zizmor audits the workflows, OSV-Scanner checks every
+# lockfile, and the build stops on any known malicious package (MAL- ID).
+#
+# OSV-Scanner action by Google: https://google.github.io/osv-scanner/github-action/
+# (Apache-2.0). zizmor: https://docs.zizmor.sh
+# Every job starts with the Legion runner step (egress audit, eBPF, tamper checks).
+
+name: Supply chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 12 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: Audit workflows (zizmor)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Legion Runner (egress audit + eBPF)
+        uses: Wraith-security/Legion_runner@74ff7b727c48df1f663a9a9eab9f1255ce2db870 # v1.3.0
+        with:
+          egress-policy: audit
+          ebpf: auto
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          min-severity: low
+
+  osv:
+    name: OSV-Scanner and malware block
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Legion Runner (egress audit + eBPF)
+        uses: Wraith-security/Legion_runner@74ff7b727c48df1f663a9a9eab9f1255ce2db870 # v1.3.0
+        with:
+          egress-policy: audit
+          ebpf: auto
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Exits non-zero whenever it finds any advisory, so the result is judged
+      # in the next step, which only blocks on malware.
+      - name: Run OSV-Scanner
+        id: scan
+        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --output=osv-results.json
+            --format=json
+            --recursive
+            --allow-no-lockfiles
+            ./
+
+      - name: Block known malicious packages
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/osv-gate.py --scanner-results osv-results.json
